@@ -1,0 +1,65 @@
+name: Validate
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install lint tools
+        run: python3 -m pip install ansible-core ansible-lint yamllint
+
+      - name: Install Ansible collections
+        run: ansible-galaxy collection install -r ansible/requirements.yml
+
+      - name: Ansible syntax check
+        run: make ansible-syntax
+
+      - name: Ansible lint
+        run: make ansible-lint
+
+      - name: YAML lint
+        run: make yaml-lint
+
+      - name: Shell lint
+        run: make shell-lint
+
+  kind-smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: azure/setup-helm@v4
+        with:
+          version: v3.16.4
+
+      - uses: azure/setup-kubectl@v4
+        with:
+          version: v1.37.0
+
+      - name: Install kind + kubeconform
+        run: |
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          bash kubernetes/scripts/install-tools.sh
+
+      - name: Core profile smoke
+        run: make k8s-core
+
+      - name: Show cluster state
+        run: kubectl get pods -A
+
+      - name: Teardown cluster
+        if: always()
+        run: make k8s-down

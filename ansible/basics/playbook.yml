@@ -1,0 +1,11 @@
+---
+- name: Basic connectivity check
+  hosts: all
+  gather_facts: false
+  tasks:
+    - name: Print hello message
+      ansible.builtin.debug:
+        msg: "Hello World from {{ inventory_hostname }}"
+
+    - name: Check Python is reachable
+      ansible.builtin.ping:

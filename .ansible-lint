@@ -1,0 +1,14 @@
+profile: basic
+
+exclude_paths:
+  - .github/
+  - kubernetes/
+
+skip_list:
+  - command-instead-of-module
+  - no-changed-when
+  - risky-file-permissions
+  - risky-shell-pipe
+  - yaml[line-length]
+  - yaml[truthy]
+  - name[casing]

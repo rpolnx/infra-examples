@@ -1,0 +1,20 @@
+---
+- name: Deploy local Docker Compose example
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  vars:
+    project_dir: "{{ playbook_dir }}"
+  tasks:
+    - name: Validate compose file
+      ansible.builtin.command:
+        cmd: docker compose -f compose.yaml config --quiet
+        chdir: "{{ project_dir }}"
+      changed_when: false
+
+    - name: Ensure compose stack is running
+      community.docker.docker_compose_v2:
+        project_src: "{{ project_dir }}"
+        files:
+          - compose.yaml
+        state: present

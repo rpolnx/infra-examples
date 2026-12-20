@@ -1,0 +1,8 @@
+controller:
+  service:
+    type: LoadBalancer
+  watchIngressWithoutClass: true
+  ingressClassResource:
+    default: true
+  admissionWebhooks:
+    enabled: false

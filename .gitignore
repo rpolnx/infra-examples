@@ -1,0 +1,11 @@
+keys/
+*.key
+*.pem
+*.crt
+*.csr
+*.jks
+*.retry
+.ansible/
+__pycache__/
+.venv/
+certs/

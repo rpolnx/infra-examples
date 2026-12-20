@@ -1,0 +1,55 @@
+---
+- name: Create admin users and install SSH keys
+  hosts: aws_lightsail
+  become: true
+  vars:
+    admin_group: admin
+    admin_users:
+      - deploy
+    ssh_key_dir: ./keys
+  tasks:
+    - name: Ensure local key directory exists
+      ansible.builtin.file:
+        path: "{{ ssh_key_dir }}"
+        state: directory
+        mode: "0700"
+      delegate_to: localhost
+      become: false
+
+    - name: Generate SSH key pair for each user
+      community.crypto.openssh_keypair:
+        path: "{{ ssh_key_dir }}/{{ item }}_key"
+        comment: "{{ item }}"
+        type: ed25519
+      loop: "{{ admin_users }}"
+      delegate_to: localhost
+      become: false
+
+    - name: Ensure admin group exists
+      ansible.builtin.group:
+        name: "{{ admin_group }}"
+        state: present
+
+    - name: Allow admin group passwordless sudo
+      ansible.builtin.lineinfile:
+        path: /etc/sudoers
+        state: present
+        regexp: "^%{{ admin_group }}"
+        line: "%{{ admin_group }} ALL=(ALL) NOPASSWD: ALL"
+        validate: "visudo -cf %s"
+
+    - name: Create admin users
+      ansible.builtin.user:
+        name: "{{ item }}"
+        groups: "{{ admin_group }}"
+        shell: /bin/bash
+        append: true
+        state: present
+      loop: "{{ admin_users }}"
+
+    - name: Install authorized SSH keys
+      ansible.posix.authorized_key:
+        user: "{{ item }}"
+        state: present
+        key: "{{ lookup('file', ssh_key_dir ~ '/' ~ item ~ '_key.pub') }}"
+      loop: "{{ admin_users }}"

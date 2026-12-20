@@ -1,0 +1,37 @@
+---
+- name: Partition and mount an attached data disk
+  hosts: local_vm
+  become: true
+  vars:
+    data_device: /dev/sdb
+    mount_path: /data
+    mount_owner: ubuntu
+  tasks:
+    - name: Ensure mount point exists
+      ansible.builtin.file:
+        path: "{{ mount_path }}"
+        state: directory
+        owner: "{{ mount_owner }}"
+        group: "{{ mount_owner }}"
+        mode: "0775"
+
+    - name: Create primary ext4 partition
+      community.general.parted:
+        device: "{{ data_device }}"
+        number: 1
+        state: present
+        fs_type: ext4
+        part_type: primary
+
+    - name: Create ext4 filesystem
+      community.general.filesystem:
+        fstype: ext4
+        dev: "{{ data_device }}1"
+
+    - name: Mount partition and persist in fstab
+      ansible.posix.mount:
+        src: "{{ data_device }}1"
+        path: "{{ mount_path }}"
+        state: mounted
+        fstype: ext4
+        opts: defaults
